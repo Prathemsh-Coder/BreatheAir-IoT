@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BreatheAir IoT | Minimalist Air Quality & Alert Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- Floating Hazard Alert Banner -->
+  <div class="alert-banner" id="alertBanner">
+    <div class="alert-banner-inner">
+      <div class="alert-badge-sticker">🚨 <span>HAZARD ALERT</span></div>
+      <div class="alert-msg">
+        <strong id="alertTitle">High Smoke / Gas Level Detected!</strong>
+        <p id="alertDesc">Levels have crossed safety limits. Ventilate immediately.</p>
+      </div>
+      <button class="alert-action-btn" id="dismissAlertBtn">Mute Siren</button>
+    </div>
+  </div>
+
+  <div class="tablet-frame">
+    <!-- Top Navigation Bar -->
+    <header class="app-nav">
+      <div class="nav-left">
+        <div class="brand-logo">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="12" fill="url(#brandGrad)" />
+            <path d="M10 18C10 13.58 13.58 10 18 10C22.42 10 26 13.58 26 18C26 22.42 22.42 26 18 26" stroke="white"
+              stroke-width="2.8" stroke-linecap="round" />
+            <path d="M13.5 18C13.5 15.51 15.51 13.5 18 13.5C20.49 13.5 22.5 15.51 22.5 18" stroke="white"
+              stroke-width="2.8" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6366F1" />
+                <stop offset="1" stop-color="#8B5CF6" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="brand-name">BreatheAir<span>IoT</span></span>
+        </div>
+
+        <nav class="nav-links">
+          <a href="#" class="nav-item active">
+            <span class="nav-icon">🏠</span> Home
+          </a>
+          <a href="#sensorsGrid" class="nav-item">
+            <span class="nav-icon">📊</span> 3 Sensors
+          </a>
+          <a href="#safetySection" class="nav-item">
+            <span class="nav-icon">🛡️</span> Safety Limits
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <!-- ESP32 Connection Search Pill -->
+        <div class="esp-ip-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="espIpInput" value="192.168.43.19" placeholder="ESP32 IP Address" spellcheck="false">
+          <button id="connectBtn" class="search-btn">Connect</button>
+        </div>
+
+        <!-- Connection Status -->
+        <div class="status-pill" id="connStatusPill">
+          <span class="dot" id="statusDot"></span>
+          <span id="connStatusText">Connecting...</span>
+        </div>
+
+        <button class="sound-bell-btn" id="soundToggleBtn" title="Toggle Siren Audio">
+          <span id="soundIcon">🔔</span>
+        </button>
+
+        <div class="user-avatar-pill">
+          <span class="avatar-sticker">🌿</span>
+          <span class="avatar-name">ESP32 Station</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Skyline City Greeting Section -->
+    <section class="hero-skyline">
+      <div class="skyline-art">
+        <svg viewBox="0 0 1000 180" preserveAspectRatio="none" fill="none">
+          <rect x="50" y="70" width="38" height="110" rx="3" fill="#E2EDF8" />
+          <rect x="95" y="38" width="48" height="142" rx="4" fill="#D6E5F5" />
+          <rect x="150" y="85" width="32" height="95" rx="3" fill="#E2EDF8" />
+          <rect x="190" y="22" width="55" height="158" rx="5" fill="#C9DDF0" />
+          <circle cx="217" cy="45" r="3.5" fill="#99BBDC" />
+          <circle cx="217" cy="68" r="3.5" fill="#99BBDC" />
+          <circle cx="217" cy="90" r="3.5" fill="#99BBDC" />
+          <circle cx="430" cy="110" r="58" stroke="#CBDCEE" stroke-width="4.5" stroke-dasharray="8 6" />
+          <circle cx="430" cy="110" r="10" fill="#CBDCEE" />
+          <line x1="430" y1="110" x2="430" y2="168" stroke="#CBDCEE" stroke-width="4.5" />
+          <rect x="550" y="55" width="48" height="125" rx="4" fill="#D9E8F7" />
+          <rect x="605" y="28" width="58" height="152" rx="5" fill="#CADFF3" />
+          <rect x="670" y="80" width="36" height="100" rx="3" fill="#E2EDF8" />
+          <rect x="715" y="42" width="52" height="138" rx="4" fill="#D2E4F5" />
+          <rect x="775" y="90" width="42" height="90" rx="3" fill="#E5EFF9" />
+        </svg>
+      </div>
+
+      <div class="greeting-content">
+        <div class="greeting-text">
+          <div class="welcome-chip">
+            <span class="chip-sticker">✨</span> Real-Time Air Quality Awareness
+          </div>
+          <h1 id="greetingHeading">Air Quality is <span class="highlight-safe" id="heroStatusWord">Clean &
+              Optimal</span></h1>
+          <p id="heroSubtext">Continuous telemetry streaming from ESP32 • 3 connected hardware sensors</p>
+        </div>
+
+        <div class="skyline-actions">
+          <a href="#safetySection" class="filter-toggle-btn active" id="openFilterBtn">
+            <span>⚙️</span> Safety Limits
+          </a>
+          <button class="filter-toggle-btn" id="demoModeBtn">
+            <span id="demoIcon">🧪</span> Demo Mode
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Spacious, Clean Sensor Cards (Full Width Grid) -->
+    <section class="cards-grid" id="sensorsGrid">
+
+      <!-- Card 1: MQ-2 Gas & Smoke -->
+      <div class="sensor-white-card" id="mq2Card">
+        <div class="card-top-row">
+          <div class="sticker-pill sticker-green" id="mq2Sticker">
+            <span class="sticker-emoji" id="mq2Emoji">😇</span>
+            <span class="sticker-text" id="mq2StickerText">Very Good</span>
+          </div>
+
+          <!-- Rainbow Arc Gauge -->
+          <div class="arc-gauge-wrapper">
+            <svg class="arc-svg" viewBox="0 0 100 65">
+              <path class="arc-bg" d="M 15 60 A 35 35 0 0 1 85 60" fill="none" stroke="#E2E8F0" stroke-width="10"
+                stroke-linecap="round" />
+              <path class="arc-meter" id="mq2ArcMeter" d="M 15 60 A 35 35 0 0 1 85 60" fill="none"
+                stroke="url(#rainbowGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="110"
+                stroke-dashoffset="85" />
+              <defs>
+                <linearGradient id="rainbowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10B981" />
+                  <stop offset="35%" stop-color="#FBBF24" />
+                  <stop offset="70%" stop-color="#F97316" />
+                  <stop offset="100%" stop-color="#EF4444" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="arc-value-box">
+              <span class="arc-val" id="mq2AqiNum">24</span>
+              <span class="arc-sub">AQI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Header -->
+        <div class="card-location">
+          <h3>MQ-2 Gas & Smoke</h3>
+          <div class="location-tag">
+            <span class="tag-flag">🔴</span>
+            <span>Analog Pin 34 • Air Pollution Sensor</span>
+          </div>
+        </div>
+
+        <!-- 4 Sub-Metrics Grid -->
+        <div class="metrics-quad-grid">
+          <div class="metric-quad-box">
+            <span class="quad-label">RAW ADC VALUE</span>
+            <strong class="quad-val" id="mq2RawVal">512</strong>
+            <span class="quad-unit">Range: 0 - 4095</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">PIN VOLTAGE</span>
+            <strong class="quad-val" id="mq2VoltVal">0.41</strong>
+            <span class="quad-unit">Volts (ADC approx)</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">THREAT STATUS</span>
+            <strong class="quad-val green-text" id="mq2ThreatVal">LOW</strong>
+            <span class="quad-unit">Normal Clean Air</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">SENSITIVITY</span>
+            <strong class="quad-val" style="font-size: 1.15rem;">LPG / CO</strong>
+            <span class="quad-unit">Combustible & Smoke</span>
+          </div>
+        </div>
+
+        <!-- Mini Spline Chart -->
+        <div class="mini-chart-section">
+          <div class="mini-chart-header">
+            <span>Air Pollution Spline Trend</span>
+            <span class="trend-indicator green-dot" id="mq2TrendDot">● Stable</span>
+          </div>
+          <div class="mini-chart-canvas-box">
+            <canvas id="mq2MiniChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: DHT11 Climate & Ambience -->
+      <div class="sensor-white-card" id="dhtCard">
+        <div class="card-top-row">
+          <div class="sticker-pill sticker-green" id="dhtSticker">
+            <span class="sticker-emoji" id="dhtEmoji">😊</span>
+            <span class="sticker-text" id="dhtStickerText">Comfortable</span>
+          </div>
+
+          <!-- Arc Gauge for DHT Comfort -->
+          <div class="arc-gauge-wrapper">
+            <svg class="arc-svg" viewBox="0 0 100 65">
+              <path class="arc-bg" d="M 15 60 A 35 35 0 0 1 85 60" fill="none" stroke="#E2E8F0" stroke-width="10"
+                stroke-linecap="round" />
+              <path class="arc-meter" id="dhtArcMeter" d="M 15 60 A 35 35 0 0 1 85 60" fill="none"
+                stroke="url(#dhtRainbow)" stroke-width="10" stroke-linecap="round" stroke-dasharray="110"
+                stroke-dashoffset="60" />
+              <defs>
+                <linearGradient id="dhtRainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#38BDF8" />
+                  <stop offset="50%" stop-color="#10B981" />
+                  <stop offset="100%" stop-color="#F97316" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="arc-value-box">
+              <span class="arc-val" id="dhtArcTemp">25.1</span>
+              <span class="arc-sub">°C</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Title -->
+        <div class="card-location">
+          <h3>DHT11 Climate</h3>
+          <div class="location-tag">
+            <span class="tag-flag">🟢</span>
+            <span>Digital Pin 4 • Temperature & Humidity</span>
+          </div>
+        </div>
+
+        <!-- 4 Sub-Metrics Grid -->
+        <div class="metrics-quad-grid">
+          <div class="metric-quad-box">
+            <span class="quad-label">TEMPERATURE</span>
+            <strong class="quad-val" id="dhtTempVal">25.1</strong>
+            <span class="quad-unit">Degrees Celsius (°C)</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">RELATIVE HUMIDITY</span>
+            <strong class="quad-val" id="dhtHumVal">46</strong>
+            <span class="quad-unit">% RH (Optimal 40-60)</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">AIR COMFORT</span>
+            <strong class="quad-val green-text" id="dhtComfortVal">Optimal</strong>
+            <span class="quad-unit">Pleasant Ambience</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">HEAT INDEX</span>
+            <strong class="quad-val" id="dhtHeatIndexVal">25.4</strong>
+            <span class="quad-unit">°C Perceived Temp</span>
+          </div>
+        </div>
+
+        <!-- Mini Spline Chart -->
+        <div class="mini-chart-section">
+          <div class="mini-chart-header">
+            <span>Ambient Climate Trend</span>
+            <span class="trend-indicator green-dot">● Normal</span>
+          </div>
+          <div class="mini-chart-canvas-box">
+            <canvas id="dhtMiniChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: BMP180 Barometer Sensor -->
+      <div class="sensor-white-card" id="bmpCard">
+        <div class="card-top-row">
+          <div class="sticker-pill sticker-yellow" id="bmpSticker">
+            <span class="sticker-emoji" id="bmpEmoji">🌤️</span>
+            <span class="sticker-text" id="bmpStickerText">Baro Active</span>
+          </div>
+
+          <!-- Arc Gauge for Pressure -->
+          <div class="arc-gauge-wrapper">
+            <svg class="arc-svg" viewBox="0 0 100 65">
+              <path class="arc-bg" d="M 15 60 A 35 35 0 0 1 85 60" fill="none" stroke="#E2E8F0" stroke-width="10"
+                stroke-linecap="round" />
+              <path class="arc-meter" id="bmpArcMeter" d="M 15 60 A 35 35 0 0 1 85 60" fill="none"
+                stroke="url(#bmpRainbow)" stroke-width="10" stroke-linecap="round" stroke-dasharray="110"
+                stroke-dashoffset="40" />
+              <defs>
+                <linearGradient id="bmpRainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#6366F1" />
+                  <stop offset="100%" stop-color="#06B6D4" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="arc-value-box">
+              <span class="arc-val" id="bmpArcVal">1013</span>
+              <span class="arc-sub">hPa</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Title -->
+        <div class="card-location">
+          <h3>BMP180 Barometer</h3>
+          <div class="location-tag">
+            <span class="tag-flag">🔵</span>
+            <span>I2C (SDA 21, SCL 22) • Atmospheric</span>
+          </div>
+        </div>
+
+        <!-- 4 Sub-Metrics Grid -->
+        <div class="metrics-quad-grid">
+          <div class="metric-quad-box">
+            <span class="quad-label">PRESSURE</span>
+            <strong class="quad-val" id="bmpPressureVal">1014.2</strong>
+            <span class="quad-unit">hPa (Hectopascals)</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">PRECISION TEMP</span>
+            <strong class="quad-val" id="bmpTempVal">24.9</strong>
+            <span class="quad-unit">°C Precision Baro</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">EST. ALTITUDE</span>
+            <strong class="quad-val" id="bmpAltVal">--</strong>
+            <span class="quad-unit">Meters (Sea Level)</span>
+          </div>
+          <div class="metric-quad-box">
+            <span class="quad-label">WEATHER OUTLOOK</span>
+            <strong class="quad-val" id="bmpWeatherVal" style="font-size: 1.15rem;">Stable</strong>
+            <span class="quad-unit">Barometric Trend</span>
+          </div>
+        </div>
+
+        <!-- Mini Spline Chart -->
+        <div class="mini-chart-section">
+          <div class="mini-chart-header">
+            <span>Atmospheric Telemetry Trend</span>
+            <span class="trend-indicator blue-dot">● Atmospheric</span>
+          </div>
+          <div class="mini-chart-canvas-box">
+            <canvas id="bmpMiniChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Spacious Bottom Safety & AQI Scale Card (Full-width clean panel matching reference) -->
+    <section class="safety-wide-card" id="safetySection">
+      <div class="safety-wide-left">
+        <div class="safety-card-tabs">
+          <button class="safety-tab active">Safety Limits & Alerts</button>
+          <button class="safety-tab">Threshold Filter</button>
+        </div>
+
+        <div class="safety-card-header">
+          <div>
+            <h3 class="safety-title">Air Quality Index (AQI) Threshold Scale</h3>
+            <p class="safety-sub">Drag the rainbow slider or tap emojis to calibrate hazard triggers</p>
+          </div>
+          <span class="safety-range-badge" id="aqiRangeBadge">Alert Limit: 1800 ADC</span>
+        </div>
+
+        <!-- 5 Big Emoji Stickers Scale -->
+        <div class="emoji-stickers-row">
+          <div class="emoji-sticker-item active" id="emojiSticker1">
+            <span class="emoji-icon">😇</span>
+            <span class="emoji-label">Very Good</span>
+          </div>
+          <div class="emoji-sticker-item" id="emojiSticker2">
+            <span class="emoji-icon">😊</span>
+            <span class="emoji-label">Good</span>
+          </div>
+          <div class="emoji-sticker-item" id="emojiSticker3">
+            <span class="emoji-icon">😐</span>
+            <span class="emoji-label">Moderate</span>
+          </div>
+          <div class="emoji-sticker-item" id="emojiSticker4">
+            <span class="emoji-icon">😷</span>
+            <span class="emoji-label">Unhealthy</span>
+          </div>
+          <div class="emoji-sticker-item" id="emojiSticker5">
+            <span class="emoji-icon">🤢</span>
+            <span class="emoji-label">Dangerous</span>
+          </div>
+        </div>
+
+        <!-- Multi-Colored Rainbow Gradient Slider Bar -->
+        <div class="rainbow-slider-box">
+          <div class="rainbow-bar"></div>
+          <input type="range" id="safetyThresholdSlider" min="500" max="3000" step="50" value="1800"
+            class="custom-rainbow-range">
+          <div class="scale-ticks">
+            <span>0 (Clean)</span>
+            <span>20</span>
+            <span>40</span>
+            <span>60</span>
+            <span>80</span>
+            <span>100+ (Hazard)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="safety-wide-right">
+        <!-- Sensor Watchlist -->
+        <div class="sensor-watchlist-box">
+          <span class="watchlist-title">Sensor Watchlist</span>
+          <div class="watchlist-pills">
+            <div class="watch-pill active" id="watchMq2">
+              <span class="pill-dot red"></span> MQ-2 Gas & Smoke
+            </div>
+            <div class="watch-pill active" id="watchDht">
+              <span class="pill-dot green"></span> DHT11 Ambience
+            </div>
+            <div class="watch-pill active" id="watchBmp">
+              <span class="pill-dot blue"></span> BMP180 Baro
+            </div>
+          </div>
+        </div>
+
+        <!-- Threshold Info Summary -->
+        <div class="threshold-status-row">
+          <div class="thresh-col">
+            <span>Current Alert Limit</span>
+            <strong id="currentThreshVal">1800 ADC</strong>
+          </div>
+          <div class="thresh-col">
+            <span>Audio Alarm Siren</span>
+            <strong id="audioSirenStatus" class="green-text">Enabled</strong>
+          </div>
+        </div>
+
+        <!-- Card Bottom Action Buttons -->
+        <div class="safety-card-actions">
+          <button class="reset-filter-btn" id="resetLimitsBtn">↺ Reset defaults</button>
+          <button class="apply-filter-btn" id="saveLimitsBtn">Apply Limits</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Station Summary Bar -->
+    <footer class="bottom-station-bar">
+      <div class="station-chip">
+        <span class="flag-icon">🇮🇳</span>
+        <span class="chip-name">Station Local</span>
+        <span class="sticker-chip-pill sticker-green" id="bottomStationPill">😇 Optimal</span>
+      </div>
+
+      <div class="station-chip">
+        <span class="flag-icon">📡</span>
+        <span class="chip-name">ESP32 Hotspot: <strong>roshan</strong></span>
+        <span class="sticker-chip-pill sticker-green" id="bottomWifiPill">WiFi RSSI: -58dBm</span>
+      </div>
+
+      <div class="station-chip">
+        <span class="flag-icon">⏱️</span>
+        <span class="chip-name">Refresh Rate: <strong>2.0s</strong></span>
+        <span class="sticker-chip-pill sticker-blue">Real-Time Stream</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

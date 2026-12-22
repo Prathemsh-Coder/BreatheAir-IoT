@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">BreatheAir IoT</string>
+    <string name="default_ip">192.168.43.19</string>
+</resources>

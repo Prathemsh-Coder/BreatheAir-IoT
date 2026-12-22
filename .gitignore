@@ -1,0 +1,17 @@
+# Android/Gradle generated files
+BreatheAirApp/.gradle/
+BreatheAirApp/build/
+BreatheAirApp/app/build/
+BreatheAirApp/.idea/
+BreatheAirApp/local.properties
+
+# Editor and OS files
+.vscode/
+.idea/
+*.iml
+Thumbs.db
+.DS_Store
+
+# Local secrets and logs
+.env
+*.log
